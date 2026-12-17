@@ -1,0 +1,106 @@
+import ninja
+
+# Categorias servidas pelo endpoint de câmbio (currency e similares)
+CATEGORIAS_CAMBIO = {"Currency", "Fragments", "Essences", "Runes"}
+
+# Opções que aparecem no menu do comando: (nome exibido, valor da API)
+CATEGORIAS = [
+    ("Currency", "Currency"),
+    ("Fragmentos", "Fragments"),
+    ("Essences", "Essences"),
+    ("Runas", "Runes"),
+    ("Armas únicas", "UniqueWeapons"),
+    ("Armaduras únicas", "UniqueArmours"),
+    ("Acessórios únicos", "UniqueAccessories"),
+    ("Joias únicas", "UniqueJewels"),
+]
+
+# Apelidos: o que a pessoa digita em português -> parte do nome em inglês.
+# Os exemplos abaixo são só ilustrativos: ajuste e complete com os nomes
+# que você usa no jogo. Escreva tudo em minúsculas.
+APELIDOS = {
+    "divino": "divine orb",
+    "caos": "chaos orb",
+    "exaltada": "exalted orb",
+}
+
+
+def normalizar(texto: str) -> str:
+    """Deixa o texto em minúsculas e troca apelidos pelo nome em inglês."""
+    texto = texto.lower().strip()
+    return APELIDOS.get(texto, texto)
+
+
+async def carregar(sessao, liga: str, categoria: str):
+    """Devolve a lista completa [(nome, preço em Divine)] de uma categoria.
+
+    Em Go: uma função que devolve []Item, onde Item é uma struct {Nome string; Preco float64}.
+    """
+    todos = []
+
+    if categoria in CATEGORIAS_CAMBIO:
+        cambio = await ninja.buscar_cambio(sessao, liga, categoria)
+        # Dicionário id -> nome (equivale a um map[string]string em Go)
+        nomes = {i["id"]: i["name"] for i in cambio["core"]["items"]}
+        for linha in cambio["lines"]:
+            nome = nomes.get(linha["id"], linha["id"])
+            todos.append((nome, linha["primaryValue"]))
+    else:
+        itens = await ninja.buscar_itens(sessao, liga, categoria)
+        for linha in itens["lines"]:
+            preco = linha.get("primaryValue")
+            if preco is None:
+                continue
+            nome = linha["name"]
+            # Uniques com várias versões aparecem repetidos: mostra a variante
+            if linha.get("variant"):
+                nome += f" ({linha['variant']})"
+            todos.append((nome, preco))
+
+    return todos
+
+
+async def procurar(sessao, liga: str, categoria: str, texto: str, limite: int = 5):
+    """Procura itens cujo nome contém o texto, do mais caro ao mais barato."""
+    busca = normalizar(texto)
+    todos = await carregar(sessao, liga, categoria)
+    achados = [(n, p) for n, p in todos if busca in n.lower()]
+    achados.sort(key=lambda r: r[1], reverse=True)
+    return achados[:limite]
+
+
+async def sugerir_nomes(sessao, liga: str, categoria: str, texto: str, limite: int = 25):
+    """Nomes para o autocomplete (o Discord aceita no máximo 25 sugestões)."""
+    busca = normalizar(texto)
+    todos = await carregar(sessao, liga, categoria)
+    achados = [(n, p) for n, p in todos if busca in n.lower()]
+    # Os mais caros primeiro: costumam ser os mais procurados
+    achados.sort(key=lambda r: r[1], reverse=True)
+    # dict.fromkeys remove nomes repetidos mantendo a ordem
+    return list(dict.fromkeys(n for n, _ in achados))[:limite]
+
+
+async def divine_por_chaos(sessao, liga: str):
+    """Descobre quantas Divine vale 1 Chaos (usado para converter preços baixos)."""
+    cambio = await ninja.buscar_cambio(sessao, liga, "Currency")
+    for linha in cambio["lines"]:
+        if linha["id"] == "chaos":
+            return linha["primaryValue"]
+    return None
+
+
+def formatar_preco(valor_divine: float, valor_chaos_em_divine) -> str:
+    """Mostra em Divine se valer 1 ou mais; senão converte para Chaos."""
+    if valor_divine >= 1 or not valor_chaos_em_divine:
+        return f"{valor_divine:.2f} Divine"
+    return f"{valor_divine / valor_chaos_em_divine:.1f} Chaos"
+
+async def top(sessao, liga: str, categoria: str, quantidade: int = 10):
+    """Devolve os itens mais caros de uma categoria: [(nome, preço em Divine)].
+
+    Em Go: sort.Slice no slice de itens e depois fatiar com itens[:quantidade].
+    """
+    todos = await carregar(sessao, liga, categoria)
+    # Ordena do mais caro para o mais barato
+    todos.sort(key=lambda r: r[1], reverse=True)
+    return todos[:quantidade]
