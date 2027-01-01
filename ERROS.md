@@ -58,4 +58,4 @@
 - **Causa:** a exibição arredondava para 3 casas.
 - **Solução:** mostrar o valor exato.
 - **Proteção criada:** `test_mostra_o_valor_sem_arredondar`, em `testes/teste_avisos.py`.
-- **Situação:** corrigido, aguardando o aceite do usuário.
+- **Situação:** resolvido; aceito em 2027-01-01.

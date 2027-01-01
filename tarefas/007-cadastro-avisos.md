@@ -34,4 +34,4 @@ Precisa de uma conta de administrador (A), uma comum (B) e o bot ligado.
 11. `/preco` e `/top` respondem como antes, para todos.
 
 ## Decisão do usuário
-Aguardando.
+Aceito em 2027-01-01, com as duas escolhas do Líder. Envio autorizado.
