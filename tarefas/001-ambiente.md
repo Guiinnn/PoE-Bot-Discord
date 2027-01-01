@@ -11,7 +11,7 @@ Bibliotecas, `pip check`, importações e os dois scripts de `testes/` conferido
 Não verificado: bot ligado no Discord (falta o `.env`) e instalação do zero pelo `requirements.txt`.
 
 ## Decisão do usuário
-Aguardando.
+Aceito em 2027-01-01.
 
 ## Encontrado durante a tarefa, para a próxima
 Em Currency, Fragmentos, Essences e Runas os nomes saem como códigos (`mirror`). `precos.py` lê os nomes de `core.items`, que traz só 3 itens; a lista completa está em `items`, na raiz da resposta.
