@@ -9,13 +9,21 @@ log = logging.getLogger("lumerius.ninja")
 URL_BASE = "https://poe.ninja/poe2/api/economy"
 
 # O poe.ninja pede um User-Agent que identifique o app e um contato
-CABECALHOS = {"User-Agent": "LumeriusBot/0.1 (contact: SEU_CONTATO)"}
+CABECALHOS = {"User-Agent": "LumeriusBot/0.1 (contact: https://github.com/Guiinnn/PoE-Bot-Discord)"}
 
 # Tempo máximo de espera por uma resposta (15 segundos)
 TEMPO_LIMITE = aiohttp.ClientTimeout(total=15)
 
 # Os dados do PoE 2 atualizam cerca de 1 vez por hora; 10 minutos é um bom meio-termo
 cache = CacheTTL(ttl_segundos=600)
+
+
+def _avisar_se_sem_precos(dados, caminho: str, parametros: dict):
+    """Sem isso, uma mudança no formato do poe.ninja só pareceria uma lista vazia."""
+    if "lines" in dados and not any(
+        linha.get("primaryValue") is not None for linha in dados["lines"]
+    ):
+        log.warning("Resposta sem nenhum preço: %s %s", caminho, parametros)
 
 
 async def _buscar(sessao: aiohttp.ClientSession, caminho: str, **parametros):
@@ -42,6 +50,8 @@ async def _buscar(sessao: aiohttp.ClientSession, caminho: str, **parametros):
         # Registra e repassa o erro para quem chamou tratar
         log.warning("Falha ao consultar %s %s: %r", caminho, parametros, erro)
         raise
+
+    _avisar_se_sem_precos(dados, caminho, parametros)
 
     # 3. Guarda para as próximas consultas
     cache.guardar(chave, dados)

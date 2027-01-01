@@ -1,4 +1,6 @@
 import logging
+from collections import Counter
+
 import ninja
 
 log = logging.getLogger("lumerius.precos")
@@ -58,6 +60,7 @@ async def carregar(sessao, liga: str, categoria: str):
             todos.append((nome, preco))
     else:
         itens = await ninja.buscar_itens(sessao, liga, categoria)
+        repeticoes = Counter((i["name"], i.get("variant")) for i in itens["lines"])
         for linha in itens["lines"]:
             preco = linha.get("primaryValue")
             if preco is None:
@@ -66,6 +69,9 @@ async def carregar(sessao, liga: str, categoria: str):
             # Uniques com várias versões aparecem repetidos: mostra a variante
             if linha.get("variant"):
                 nome += f" ({linha['variant']})"
+            # O mesmo único existe em bases diferentes, cada uma com seu preço
+            if repeticoes[linha["name"], linha.get("variant")] > 1:
+                nome += f" ({linha['baseType']})"
             todos.append((nome, preco))
 
     return todos

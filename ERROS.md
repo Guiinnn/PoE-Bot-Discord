@@ -35,3 +35,15 @@
 - **Solução:** marcar a regra como sugestão a confirmar e registrar o corte.
 - **Proteção criada:** sem teste automático, por ser texto; o QA compara o plano com as respostas do usuário.
 - **Situação:** resolvido; o QA aprovou na segunda conferência e o usuário aceitou a regra em 2027-01-01.
+
+## 004 - Itens únicos diferentes apareciam com o mesmo nome
+- **Data / tarefa / tipo:** 2027-01-01, tarefa 006, bug que já existia no primeiro commit.
+- **O que houve:** 295 nomes de únicos se repetiam com preços diferentes, e `/preco` e `/top` não mostravam a diferença.
+- **Mensagem exata:** nenhuma; a falha era silenciosa.
+- **O que foi feito antes:** nada; foi a primeira tentativa de correção.
+- **Como repetir:** no commit `41ad32a`, chamar `precos.procurar` com a categoria `UniqueWeapons` e o texto "brain rattler".
+- **Quem percebeu:** Líder, ao montar o plano.
+- **Causa:** `precos.py` usava só o nome, e o mesmo único existe em bases diferentes.
+- **Solução:** mostrar a base ao lado quando o nome se repete.
+- **Proteção criada:** `test_mostra_a_base_so_quando_o_nome_se_repete`, em `testes/teste_base.py`.
+- **Situação:** corrigido, aguardando o aceite do usuário.
