@@ -14,4 +14,4 @@ Os 15 testes passam. Nas 8 categorias, nenhum nome se repete, e preços, ordem e
 Não verificado: os comandos dentro do Discord, que ficam para a etapa 3.
 
 ## Decisão do usuário
-Aguardando.
+Aceito em 2027-01-01. Envio autorizado.

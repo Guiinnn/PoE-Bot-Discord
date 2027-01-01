@@ -46,4 +46,4 @@
 - **Causa:** `precos.py` usava só o nome, e o mesmo único existe em bases diferentes.
 - **Solução:** mostrar a base ao lado quando o nome se repete.
 - **Proteção criada:** `test_mostra_a_base_so_quando_o_nome_se_repete`, em `testes/teste_base.py`.
-- **Situação:** corrigido, aguardando o aceite do usuário.
+- **Situação:** resolvido; aceito em 2027-01-01.
