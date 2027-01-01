@@ -10,4 +10,4 @@
 - **Causa:** `precos.py` lia os nomes de `core.items`, que só traz 3 moedas de referência. A lista completa fica em `items`.
 - **Solução:** ler de `items` e registrar no log qualquer item sem nome.
 - **Proteção criada:** 4 testes em `testes/teste_nomes.py`.
-- **Situação:** corrigido, aguardando o aceite do usuário.
+- **Situação:** resolvido; aceito em 2027-01-01.

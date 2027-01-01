@@ -20,4 +20,4 @@ Não verificado: uso dentro do Discord (falta o `.env`).
 - Item de câmbio sem preço causa `KeyError('primaryValue')` (visto na liga Hardcore, que o bot não usa hoje).
 
 ## Decisão do usuário
-Aguardando.
+Aceito em 2027-01-01.
