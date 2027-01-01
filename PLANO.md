@@ -27,7 +27,7 @@ Um bot de Discord, para alguns servidores de conhecidos, que consulta preços, a
 - Fonte: anúncios oficiais do PoE 2 na Steam.
 - Título, data e link, no idioma original, sem marcar ninguém.
 - Não repete notícia.
-- Na primeira vez que o canal é escolhido, não publica as anteriores. (Sugestão do Líder, a confirmar com o usuário.)
+- Na primeira vez que o canal é escolhido, não publica as anteriores.
 
 ### Itens
 - Botão no `/preco` que abre a página do item no poe2db.

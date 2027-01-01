@@ -34,4 +34,4 @@
 - **Causa:** a regra veio da proposta do planejador e não foi perguntada ao usuário.
 - **Solução:** marcar a regra como sugestão a confirmar e registrar o corte.
 - **Proteção criada:** sem teste automático, por ser texto; o QA compara o plano com as respostas do usuário.
-- **Situação:** corrigido, aguardando nova conferência.
+- **Situação:** resolvido; o QA aprovou na segunda conferência e o usuário aceitou a regra em 2027-01-01.
