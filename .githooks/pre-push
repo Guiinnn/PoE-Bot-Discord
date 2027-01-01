@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+# trava-contra-senhas: impede o push quando algum commit a enviar contém senha ou chave.
+# Olha commit por commit porque uma senha apagada depois continua no histórico.
+# Depois de alterar este arquivo, rode de novo: bash .githooks/instalar.sh
+
+set -u -o pipefail
+export LC_ALL=C
+
+remoto="${1:-}"
+achados=0
+
+falhar() {
+  echo "ENVIO BLOQUEADO: a verificação de senhas falhou ($1)." >&2
+  exit 1
+}
+
+tmp=$(mktemp -d) || falhar "sem pasta temporária"
+trap 'rm -rf "$tmp"' EXIT
+
+# Expressões do grep -P. \x27 é o apóstrofo.
+# Os nomes são amplos (passphrase, passwifi, tokenbot) e só saem palavras comuns:
+# compass, passo, passa, tokens, chaveiro, palavra-chave.
+nome='\w*(?:(?i:senha|secret|segredo|api[_-]?key|pwd|psk|(?<!palavra-)(?<!palavra_)chave(?!iro)|token(?!s|iz))|(?i:(?<!com)pass)(?![aeio]|OS?(?![A-Za-z])))\w*'
+# Modelos para preencher, como SUA_SENHA_AQUI, <sua senha> e ****, não são senhas.
+modelo='(?!(?i:sua|seu|your)[_ -](?:[A-Za-z]+[_ -])*(?i:senha|password|pass|token|chave|key|secret)(?:[_ -][A-Za-z]+)*(?:["\x27\s]|$)|<[^>"\x27]*>(?:["\x27\s]|$)|[*.]+(?:["\x27\s]|$))'
+valor="(?:\"${modelo}(?!\\s*[),;+])[^\"]{4,}\"|\\x27${modelo}(?!\\s*[),;+])[^\\x27]{4,}\\x27)"
+# Aceita o valor dentro de String("x"), F("x") ou só parênteses.
+valor="(?:(?:String|F|PSTR)?\\s*\\(\\s*)?${valor}"
+
+# Token de bot: três partes separadas por ponto. Quem tem o endereço de um webhook publica no canal.
+regra_discord='(?<![\w-])[MNO][\w-]{23,27}\.[\w-]{6}\.[\w-]{27}|discord(?:app)?\.com/api/(?:v\d+/)?webhooks/\d+/[\w-]{20}'
+regra_formatos='AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_\w{20}|(?<![A-Za-z0-9])sk-[\w-]{20}|gsk_[A-Za-z0-9]{20}|hf_[A-Za-z0-9]{30}|AIza[\w-]{35}|xox[abprs]-[A-Za-z0-9-]{10}|Bearer\s+[\w.-]{20}|-----BEGIN [A-Z ]*PRIVATE KEY'"|$regra_discord"
+# nome = "x", nome[] PROGMEM = "x", "nome": "x", doc["nome"] = "x"
+regra_aspas="${nome}[\"\\x27]?\\s*(?:\\[[^]]*\\]|\\])?(?:\\s+[A-Z_]{3,})?\\s*[=:]\\s*${valor}"
+regra_define="#\\s*define\\s+${nome}\\s+${valor}"
+regra_construtor="String\\s+${nome}\\s*[({]\\s*${valor}"
+regra_gravacao="put\\w*\\s*\\(\\s*\"${nome}\"\\s*,\\s*${valor}"
+# Sem aspas: linha inteira no estilo de configuração, ou valor que contém número.
+regra_linha="^\\s*(?:export\\s+|-\\s+)?${nome}\\s*[=:]\\s*${modelo}[^\\s\"\\x27();<>\${}]{6,}\\s*(?:\\s(?:#|//).*)?\$"
+regra_solta="${nome}\\s*[=:]\\s*(?=\\S*[0-9])[^\\s\"\\x27();,<>{}\\[\\]]{6,}(?=\\s|\$)"
+regra_wifi='(?i:wifi)\w*\.(?:begin|addAP|softAP)\s*\(\s*(?:"[^"]*"\s*|[^,"]+),\s*"[^"]+"'
+regra_arquivo='(?i)(?:^|/)(?:\.env(?!\.example$)(?:\..+)?|[^/]*secrets?\.h|credentials\.json|id_(?:rsa|ed25519)|[^/]+\.(?:pem|key|p12|pfx))$'
+
+regra_escrita="$regra_aspas|$regra_define|$regra_construtor|$regra_gravacao|$regra_linha|$regra_solta"
+regra_todas="$regra_formatos|$regra_escrita|$regra_wifi"
+
+# grep devolve 1 quando não acha e 2 quando dá erro; o erro não pode passar por "limpo".
+contem() {
+  grep -aPq "$@"
+  case $? in
+    0) return 0 ;;
+    1) return 1 ;;
+    *) falhar "erro na busca" ;;
+  esac
+}
+
+avisar() {
+  achados=$((achados + 1))
+  echo "  - $1, $2: $3" >&2
+}
+
+examinar_texto() { # origem, local, arquivo com o texto
+  if contem -e "$regra_formatos" "$3"; then avisar "$1" "$2" "chave de acesso"; fi
+  if contem -e "$regra_escrita" "$3"; then avisar "$1" "$2" "senha escrita no texto"; fi
+  if contem -e "$regra_wifi" "$3"; then avisar "$1" "$2" "senha de Wi-Fi"; fi
+}
+
+linhas_novas() { # commit, caminho opcional; grava em $tmp/linhas
+  git diff-tree --no-commit-id -p -r -m --root --no-renames --no-ext-diff --no-textconv --no-color --text -U0 "$@" \
+    > "$tmp/diferenca" || falhar "leitura das mudanças"
+  # Tirar os bytes nulos permite ler arquivos em UTF-16, comuns no PowerShell.
+  sed -n '/^@@/,$ { /^+/ { s/^+//; s/\x00//g; s/\r$//; p } }' "$tmp/diferenca" > "$tmp/linhas" || falhar "leitura das mudanças"
+}
+
+examinar_commit() {
+  local commit="$1" origem="commit ${1:0:7}" arquivo
+  git log -1 --format=%B "$commit" > "$tmp/mensagem" || falhar "leitura da mensagem"
+  examinar_texto "$origem" "mensagem do commit" "$tmp/mensagem"
+
+  git diff-tree --no-commit-id --name-only -r -m --root --no-renames --diff-filter=d -z "$commit" \
+    > "$tmp/arquivos" || falhar "lista de arquivos"
+  if contem -z -e "$regra_arquivo" "$tmp/arquivos"; then
+    while IFS= read -r -d '' arquivo; do
+      if contem -e "$regra_arquivo" <<< "$arquivo"; then
+        avisar "$origem" "$arquivo" "arquivo que costuma guardar senhas"
+      fi
+    done < "$tmp/arquivos"
+  fi
+
+  # Examina o commit inteiro de uma vez e só separa por arquivo se achar algo: é bem mais rápido.
+  linhas_novas "$commit"
+  if contem -e "$regra_todas" "$tmp/linhas"; then
+    local antes=$achados
+    while IFS= read -r -d '' arquivo; do
+      linhas_novas "$commit" -- ":(top,literal)$arquivo"
+      examinar_texto "$origem" "$arquivo" "$tmp/linhas"
+    done < "$tmp/arquivos"
+    if [ "$achados" -eq "$antes" ]; then avisar "$origem" "arquivo não identificado" "trecho suspeito"; fi
+  fi
+}
+
+while read -r _ sha_local _ _; do
+  [[ "$sha_local" =~ ^0+$ ]] && continue # apagar uma branch não envia conteúdo
+  tipo=$(git cat-file -t "$sha_local") || falhar "leitura do que será enviado"
+  if [ "$tipo" = tag ]; then
+    git cat-file tag "$sha_local" > "$tmp/mensagem" || falhar "leitura da tag"
+    examinar_texto "tag ${sha_local:0:7}" "mensagem da tag" "$tmp/mensagem"
+  fi
+  git rev-list "$sha_local" --not --remotes="$remoto" > "$tmp/commits" || falhar "lista de commits"
+  while read -r commit; do
+    examinar_commit "$commit"
+  done < "$tmp/commits"
+done
+
+if [ "$achados" -gt 0 ]; then
+  echo "ENVIO BLOQUEADO: possível senha ou chave nos itens acima." >&2
+  echo "Apagar só no arquivo não basta: ela continua no histórico. Peça ajuda antes de enviar." >&2
+  exit 1
+fi
+echo "Verificação de senhas: nada encontrado." >&2
