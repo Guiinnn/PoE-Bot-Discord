@@ -26,7 +26,8 @@ Um bot de Discord, para alguns servidores de conhecidos, que consulta preços, a
 ### Notícias
 - Fonte: anúncios oficiais do PoE 2 na Steam.
 - Título, data e link, no idioma original, sem marcar ninguém.
-- Não repete notícia e não publica as antigas ao ser ligada.
+- Não repete notícia.
+- Na primeira vez que o canal é escolhido, não publica as anteriores. (Sugestão do Líder, a confirmar com o usuário.)
 
 ### Itens
 - Botão no `/preco` que abre a página do item no poe2db.
@@ -50,7 +51,7 @@ Uma por vez, cada uma com testes, QA e aceite do usuário.
 | 2 | Cadastro dos avisos: criar, listar, apagar, escolher o canal | Os avisos continuam depois de reiniciar, e ninguém apaga o de outra pessoa |
 | 3 | Teste no Discord, com o `.env` criado pelo usuário | Os roteiros das tarefas 002 e 003 e os comandos da etapa 2 funcionam |
 | 4 | Envio dos avisos | Com preço simulado, avisa uma vez só; a conferência não para depois de uma falha |
-| 5 | Notícias | Não repete após reiniciar nem publica notícias antigas ao ser ligada |
+| 5 | Notícias | Ao escolher o canal, não publica as anteriores; ao voltar de uma parada, publica no máximo 3 perdidas, sem repetir |
 | 6 | Descrição e botão dos itens | Uma amostra de cada categoria abre a página certa |
 | 7 | Outros servidores, com revisão de segurança antes | Comandos não duplicam, e um servidor não vê os dados do outro |
 | 8 | Preparar a mudança para outro computador ou servidor | O bot sobe do zero em outra pasta, com os avisos preservados |

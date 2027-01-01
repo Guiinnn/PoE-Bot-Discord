@@ -23,3 +23,15 @@
 - **Solução:** deixar fora da lista o item sem preço, como já ocorria com os únicos.
 - **Proteção criada:** `test_item_sem_preco_fica_fora_sem_quebrar` e `test_chaos_sem_preco_mostra_valor_em_divine`, em `testes/teste_busca.py`.
 - **Situação:** resolvido; aceito em 2027-01-01.
+
+## 003 - Plano com regra que o usuário não decidiu
+- **Data / tarefa / tipo:** 2027-01-01, tarefa 005, reprovação do QA.
+- **O que houve:** `PLANO.md` trazia como decidida a regra de não publicar notícias antigas, e `DECISOES.md` não registrava o corte dos patches.
+- **Mensagem exata:** "Há uma regra que não está nas 23 respostas."
+- **O que foi feito antes:** primeira versão do plano.
+- **Como repetir:** ler `PLANO.md` e `DECISOES.md` no commit `7a29126`.
+- **Quem percebeu:** QA.
+- **Causa:** a regra veio da proposta do planejador e não foi perguntada ao usuário.
+- **Solução:** marcar a regra como sugestão a confirmar e registrar o corte.
+- **Proteção criada:** sem teste automático, por ser texto; o QA compara o plano com as respostas do usuário.
+- **Situação:** corrigido, aguardando nova conferência.
