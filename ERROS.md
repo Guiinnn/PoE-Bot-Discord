@@ -47,3 +47,15 @@
 - **Solução:** mostrar a base ao lado quando o nome se repete.
 - **Proteção criada:** `test_mostra_a_base_so_quando_o_nome_se_repete`, em `testes/teste_base.py`.
 - **Situação:** resolvido; aceito em 2027-01-01.
+
+## 005 - Aviso mostrava um valor diferente do guardado
+- **Data / tarefa / tipo:** 2027-01-01, tarefa 007, bug achado antes da entrega.
+- **O que houve:** um aviso de 9.9999 aparecia como "10", e um de 0.0014, como "0.001".
+- **Mensagem exata:** nenhuma; a falha era silenciosa.
+- **O que foi feito antes:** nada; foi a primeira tentativa de correção.
+- **Como repetir:** no commit `916a20f`, chamar `formatar_valor(9.9999)`.
+- **Quem percebeu:** QA.
+- **Causa:** a exibição arredondava para 3 casas.
+- **Solução:** mostrar o valor exato.
+- **Proteção criada:** `test_mostra_o_valor_sem_arredondar`, em `testes/teste_avisos.py`.
+- **Situação:** corrigido, aguardando o aceite do usuário.

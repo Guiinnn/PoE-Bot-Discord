@@ -15,7 +15,7 @@ from discord import app_commands
 
 import banco as modulo_banco
 from banco import Banco, LimiteAtingido
-from comandos_avisos import CANAL_AVISOS, GrupoAviso, GrupoCanal
+from comandos_avisos import CANAL_AVISOS, GrupoAviso, GrupoCanal, formatar_valor
 from precos import Item
 
 ANA, BIA = 101, 102
@@ -48,6 +48,7 @@ class TesteBanco(unittest.TestCase):
         self.assertEqual(self.banco.obter_canal(SERVIDOR, CANAL_AVISOS), 55)
 
     def test_limite_vale_por_pessoa_e_por_servidor(self):
+        self.assertEqual(modulo_banco.LIMITE_POR_PESSOA, 10)
         for _ in range(modulo_banco.LIMITE_POR_PESSOA):
             ultimo = novo_aviso(self.banco)
         with self.assertRaises(LimiteAtingido):
@@ -72,6 +73,15 @@ class TesteBanco(unittest.TestCase):
         self.banco.definir_canal(SERVIDOR, CANAL_AVISOS, 66)
         self.assertEqual(self.banco.obter_canal(SERVIDOR, CANAL_AVISOS), 66)
         self.assertIsNone(self.banco.obter_canal(OUTRO_SERVIDOR, CANAL_AVISOS))
+
+
+class TesteValor(unittest.TestCase):
+    def test_mostra_o_valor_sem_arredondar(self):
+        casos = {5.0: "5", 100.0: "100", 0.25: "0.25", 0.0014: "0.0014", 9.9999: "9.9999",
+                 0.00001: "0.00001", 1_000_000.0: "1000000"}
+        for valor, texto in casos.items():
+            with self.subTest(valor=valor):
+                self.assertEqual(formatar_valor(valor), texto)
 
 
 def interacao(usuario=ANA, administrador=False):

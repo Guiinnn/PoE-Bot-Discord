@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from decimal import Decimal
 
 import aiohttp
 import discord
@@ -24,8 +25,9 @@ def opcoes(textos: dict[str, str]):
 
 
 def formatar_valor(valor: float) -> str:
-    """Sem zeros sobrando: 5.0 vira "5" e 0.250 vira "0.25"."""
-    return f"{valor:.3f}".rstrip("0").rstrip(".")
+    """O valor exato que a pessoa digitou, sem arredondar: 5.0 vira "5" e 0.0014 fica igual."""
+    texto = format(Decimal(repr(valor)), "f")
+    return texto.rstrip("0").rstrip(".") if "." in texto else texto
 
 
 def descrever(item: str, condicao: str, valor: float, moeda: str) -> str:
