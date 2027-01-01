@@ -1,4 +1,7 @@
+import logging
 import ninja
+
+log = logging.getLogger("lumerius.precos")
 
 # Categorias servidas pelo endpoint de câmbio (currency e similares)
 CATEGORIAS_CAMBIO = {"Currency", "Fragments", "Essences", "Runes"}
@@ -41,7 +44,11 @@ async def carregar(sessao, liga: str, categoria: str):
     if categoria in CATEGORIAS_CAMBIO:
         cambio = await ninja.buscar_cambio(sessao, liga, categoria)
         # Dicionário id -> nome (equivale a um map[string]string em Go)
-        nomes = {i["id"]: i["name"] for i in cambio["core"]["items"]}
+        # A lista completa fica em "items"; "core.items" só traz as moedas de referência
+        nomes = {i["id"]: i["name"] for i in cambio["items"]}
+        sem_nome = [l["id"] for l in cambio["lines"] if l["id"] not in nomes]
+        if sem_nome:
+            log.warning("Itens sem nome em %s: %s", categoria, sem_nome)
         for linha in cambio["lines"]:
             nome = nomes.get(linha["id"], linha["id"])
             todos.append((nome, linha["primaryValue"]))
