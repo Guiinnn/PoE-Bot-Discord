@@ -11,4 +11,4 @@ Suíte da trava e 11 testes do bot passaram; 11 tentativas próprias do QA com s
 Falta conferir depois do merge: "Languages" no GitHub sem "Shell".
 
 ## Decisão do usuário
-Envio autorizado. Merge pendente.
+Aceito em 2027-01-01. Merge feito pelo usuário; o GitHub conta só Python.
