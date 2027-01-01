@@ -1,5 +1,6 @@
 import logging
 from collections import Counter
+from typing import NamedTuple
 
 import ninja
 
@@ -36,11 +37,16 @@ def normalizar(texto: str) -> str:
     return APELIDOS.get(texto, texto)
 
 
-async def carregar(sessao, liga: str, categoria: str):
-    """Devolve a lista completa [(nome, preço em Divine)] de uma categoria.
+class Item(NamedTuple):
+    """Em Go: struct {ID, Nome string; Preco float64}."""
 
-    Em Go: uma função que devolve []Item, onde Item é uma struct {Nome string; Preco float64}.
-    """
+    id: str
+    nome: str
+    preco: float
+
+
+async def carregar_itens(sessao, liga: str, categoria: str) -> list[Item]:
+    """Devolve todos os itens de uma categoria, com o preço em Divine."""
     todos = []
 
     if categoria in CATEGORIAS_CAMBIO:
@@ -57,7 +63,7 @@ async def carregar(sessao, liga: str, categoria: str):
             if preco is None:
                 continue
             nome = nomes.get(linha["id"], linha["id"])
-            todos.append((nome, preco))
+            todos.append(Item(linha["id"], nome, preco))
     else:
         itens = await ninja.buscar_itens(sessao, liga, categoria)
         repeticoes = Counter((i["name"], i.get("variant")) for i in itens["lines"])
@@ -72,9 +78,23 @@ async def carregar(sessao, liga: str, categoria: str):
             # O mesmo único existe em bases diferentes, cada uma com seu preço
             if repeticoes[linha["name"], linha.get("variant")] > 1:
                 nome += f" ({linha['baseType']})"
-            todos.append((nome, preco))
+            todos.append(Item(linha["detailsId"], nome, preco))
 
     return todos
+
+
+async def carregar(sessao, liga: str, categoria: str):
+    """Como carregar_itens, mas só com [(nome, preço em Divine)]."""
+    return [(i.nome, i.preco) for i in await carregar_itens(sessao, liga, categoria)]
+
+
+async def encontrar(sessao, liga: str, categoria: str, texto: str) -> Item | None:
+    """O item com exatamente este nome (ou apelido)."""
+    busca = normalizar(texto)
+    for item in await carregar_itens(sessao, liga, categoria):
+        if item.nome.lower() == busca:
+            return item
+    return None
 
 
 def filtrar(todos, texto: str):

@@ -24,9 +24,9 @@ def sessao_falsa(dados):
 class TesteNomesRepetidos(unittest.IsolatedAsyncioTestCase):
     async def test_mostra_a_base_so_quando_o_nome_se_repete(self):
         linhas = [
-            {"name": "Brain Rattler", "baseType": "Runeforged Studded Greatclub", "primaryValue": 0.27},
-            {"name": "Brain Rattler", "baseType": "Studded Greatclub", "primaryValue": 0.003},
-            {"name": "Makoto", "baseType": "Quarterstaff", "primaryValue": 5},
+            {"detailsId": "a", "name": "Brain Rattler", "baseType": "Runeforged Studded Greatclub", "primaryValue": 0.27},
+            {"detailsId": "b", "name": "Brain Rattler", "baseType": "Studded Greatclub", "primaryValue": 0.003},
+            {"detailsId": "c", "name": "Makoto", "baseType": "Quarterstaff", "primaryValue": 5},
         ]
         with patch("precos.ninja.buscar_itens", AsyncMock(return_value={"lines": linhas})):
             itens = await precos.carregar(None, "Liga", "UniqueWeapons")

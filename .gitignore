@@ -2,3 +2,5 @@
 bot.log
 .venv/
 __pycache__/
+*.db
+*.db-*

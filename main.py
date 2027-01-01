@@ -1,6 +1,8 @@
 import os
 import asyncio
 import logging
+from pathlib import Path
+
 import aiohttp
 import discord
 from discord import app_commands
@@ -9,6 +11,9 @@ from dotenv import load_dotenv
 
 import ninja
 import precos
+from banco import Banco
+from comandos_avisos import GrupoAviso, GrupoCanal
+from sugestoes import sugerir_item
 
 # Carrega as variáveis do arquivo .env
 load_dotenv()
@@ -29,6 +34,11 @@ ID_SERVIDOR_TESTE = discord.Object(id=int(os.environ["ID_SERVIDOR_TESTE"]))
 
 intents = discord.Intents.default()
 bot = commands.Bot(command_prefix=commands.when_mentioned, intents=intents)
+
+# Ao lado do código, para não depender da pasta em que o bot foi iniciado
+banco = Banco(Path(__file__).with_name("dados.db"))
+bot.tree.add_command(GrupoAviso(banco))
+bot.tree.add_command(GrupoCanal(banco))
 
 
 @bot.event
@@ -106,24 +116,7 @@ async def preco(
     await interaction.followup.send(f"Liga **{liga}**\n" + "\n".join(linhas))
 
 
-@preco.autocomplete("item")
-async def autocompletar_item(interaction: discord.Interaction, atual: str):
-    """Chamado a cada letra digitada no campo "item"; devolve até 25 sugestões."""
-    # Categoria que o usuário já escolheu (por isso ela vem antes do item)
-    categoria = interaction.namespace.categoria
-    categoria = getattr(categoria, "value", categoria)
-    if not categoria:
-        return []
-
-    try:
-        async with aiohttp.ClientSession() as sessao:
-            ligas = await ninja.buscar_ligas(sessao)
-            nomes = await precos.sugerir_nomes(sessao, ligas[0]["id"], categoria, atual)
-    except (aiohttp.ClientError, asyncio.TimeoutError):
-        return []
-
-    # O Discord limita nome e valor a 100 caracteres
-    return [app_commands.Choice(name=n[:100], value=n[:100]) for n in nomes]
+preco.autocomplete("item")(sugerir_item)
 
 
 @bot.tree.command(name="top", description="Mostra os itens mais caros de uma categoria")
