@@ -19,4 +19,4 @@ Não verificado: uso dentro do Discord (falta o `.env`).
 - Item sem preço não fica no log. Se o poe.ninja mudar o nome do campo, as listas ficam vazias sem aviso.
 
 ## Decisão do usuário
-Aguardando.
+Aceito em 2027-01-01. O teste no Discord fica para depois, por escolha do usuário.

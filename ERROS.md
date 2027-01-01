@@ -22,4 +22,4 @@
 - **Causa:** `carregar` e `divine_por_chaos` supunham que todo item de câmbio tem preço.
 - **Solução:** deixar fora da lista o item sem preço, como já ocorria com os únicos.
 - **Proteção criada:** `test_item_sem_preco_fica_fora_sem_quebrar` e `test_chaos_sem_preco_mostra_valor_em_divine`, em `testes/teste_busca.py`.
-- **Situação:** corrigido, aguardando o aceite do usuário.
+- **Situação:** resolvido; aceito em 2027-01-01.
