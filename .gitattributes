@@ -1,0 +1,7 @@
+# O Bash não executa scripts com fim de linha do Windows.
+.githooks/* text eol=lf
+*.sh text eol=lf
+
+# A trava de senhas é só apoio: não conta na lista de linguagens do GitHub.
+.githooks/* linguist-detectable=false
+*.sh linguist-detectable=false

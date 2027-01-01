@@ -1,4 +1,7 @@
+import logging
 import ninja
+
+log = logging.getLogger("lumerius.precos")
 
 # Categorias servidas pelo endpoint de câmbio (currency e similares)
 CATEGORIAS_CAMBIO = {"Currency", "Fragments", "Essences", "Runes"}
@@ -41,10 +44,18 @@ async def carregar(sessao, liga: str, categoria: str):
     if categoria in CATEGORIAS_CAMBIO:
         cambio = await ninja.buscar_cambio(sessao, liga, categoria)
         # Dicionário id -> nome (equivale a um map[string]string em Go)
-        nomes = {i["id"]: i["name"] for i in cambio["core"]["items"]}
+        # A lista completa fica em "items"; "core.items" só traz as moedas de referência
+        nomes = {i["id"]: i["name"] for i in cambio["items"]}
+        sem_nome = [l["id"] for l in cambio["lines"] if l["id"] not in nomes]
+        if sem_nome:
+            log.warning("Itens sem nome em %s: %s", categoria, sem_nome)
         for linha in cambio["lines"]:
+            preco = linha.get("primaryValue")
+            # O poe.ninja pode mandar um item sem preço (visto na liga Hardcore)
+            if preco is None:
+                continue
             nome = nomes.get(linha["id"], linha["id"])
-            todos.append((nome, linha["primaryValue"]))
+            todos.append((nome, preco))
     else:
         itens = await ninja.buscar_itens(sessao, liga, categoria)
         for linha in itens["lines"]:
@@ -60,22 +71,31 @@ async def carregar(sessao, liga: str, categoria: str):
     return todos
 
 
-async def procurar(sessao, liga: str, categoria: str, texto: str, limite: int = 5):
-    """Procura itens cujo nome contém o texto, do mais caro ao mais barato."""
+def filtrar(todos, texto: str):
+    """Itens cujo nome contém o texto.
+
+    Ordem: nome exato, nomes que começam com o texto e os demais; em cada grupo,
+    do mais caro ao mais barato.
+    """
     busca = normalizar(texto)
-    todos = await carregar(sessao, liga, categoria)
     achados = [(n, p) for n, p in todos if busca in n.lower()]
-    achados.sort(key=lambda r: r[1], reverse=True)
-    return achados[:limite]
+    # Só pelo preço, "chaos" mostraria Perfect e Greater Chaos Orb antes da Chaos Orb comum
+    achados.sort(
+        key=lambda r: (r[0].lower() != busca, not r[0].lower().startswith(busca), -r[1])
+    )
+    return achados
+
+
+async def procurar(sessao, liga: str, categoria: str, texto: str, limite: int = 5):
+    """Procura itens pelo nome, na ordem definida em filtrar()."""
+    todos = await carregar(sessao, liga, categoria)
+    return filtrar(todos, texto)[:limite]
 
 
 async def sugerir_nomes(sessao, liga: str, categoria: str, texto: str, limite: int = 25):
     """Nomes para o autocomplete (o Discord aceita no máximo 25 sugestões)."""
-    busca = normalizar(texto)
     todos = await carregar(sessao, liga, categoria)
-    achados = [(n, p) for n, p in todos if busca in n.lower()]
-    # Os mais caros primeiro: costumam ser os mais procurados
-    achados.sort(key=lambda r: r[1], reverse=True)
+    achados = filtrar(todos, texto)
     # dict.fromkeys remove nomes repetidos mantendo a ordem
     return list(dict.fromkeys(n for n, _ in achados))[:limite]
 
@@ -85,7 +105,7 @@ async def divine_por_chaos(sessao, liga: str):
     cambio = await ninja.buscar_cambio(sessao, liga, "Currency")
     for linha in cambio["lines"]:
         if linha["id"] == "chaos":
-            return linha["primaryValue"]
+            return linha.get("primaryValue")
     return None
 
 
